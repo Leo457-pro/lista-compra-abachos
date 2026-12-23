@@ -40,8 +40,7 @@
   tbody tr{cursor:pointer; transition:background .12s; user-select:none}
   tbody tr:hover{background:#F6FAFC}
   tbody td{padding:5px 8px; border-bottom:1px solid var(--line); font-size:14.5px; vertical-align:middle}
-  tbody td.talla{font-weight:700; color:var(--navy); white-space:nowrap}
-  tbody td.cant{text-align:right; font-weight:800; color:var(--navy); white-space:nowrap}
+  tbody td.talla{text-align:right; font-weight:700; color:var(--navy); white-space:nowrap}
   tbody td.obs{font-size:12.5px; color:var(--gray)}
   tbody td.obs.no{color:var(--red); font-weight:700}
   tbody td.obs.cli{color:var(--blue); font-weight:700}
@@ -53,7 +52,7 @@
   tr.done{background:#F1F8F6}
   tr.done .chk{background:var(--teal); border-color:var(--teal)}
   tr.done .chk svg{opacity:1; transform:scale(1)}
-  tr.done td.prod, tr.done td.talla, tr.done td.cant{text-decoration:line-through; text-decoration-thickness:2px; color:#8A97A6}
+  tr.done td.prod, tr.done td.talla{text-decoration:line-through; text-decoration-thickness:2px; color:#8A97A6}
   tr.done td.obs{opacity:.45; text-decoration:line-through}
   tr.done td.prod{color:#8A97A6}
   .total-row td{background:var(--light); font-weight:800; color:var(--navy); font-size:13.5px; padding:8px 10px; border-bottom:none}
@@ -131,18 +130,18 @@ const DATA = [
       { id:"y01", prod:"Pantalón snoopy", talla:"M", obs:"", qty:1 },
       { id:"y02", prod:"Guerreras kpop piel durazno", talla:"4", obs:"", qty:1 },
       { id:"y03", prod:"Hello Kitty rosa piel durazno", talla:"6", obs:"", qty:1 },
+      { id:"y04", prod:"Pantalón algodón dama", talla:"3M", obs:"", qty:1 },
+      { id:"y05", prod:"Pantalón algodón dama", talla:"3L", obs:"", qty:1 },
+      { id:"y06", prod:"Pantalón algodón dama", talla:"3XL", obs:"", qty:1 },
+      { id:"y07", prod:"Pantalón algodón hombre", talla:"2M", obs:"No negro, no gris", qty:1 },
+      { id:"y08", prod:"Pantalón algodón hombre", talla:"2L", obs:"No vinotinto", qty:1 },
+      { id:"y09", prod:"Pantalón algodón hombre", talla:"3XL", obs:"Surtido", qty:1 },
+      { id:"y10", prod:"Piel durazno dama Stitch", talla:"1XL", obs:"", qty:1 },
       { id:"y11", prod:"Enterizo para niña", talla:"6", obs:"", qty:1 },
-      { id:"y04", prod:"Pantalón algodón dama", talla:"M", obs:"", qty:3 },
-      { id:"y05", prod:"Pantalón algodón dama", talla:"L", obs:"", qty:3 },
-      { id:"y06", prod:"Pantalón algodón dama", talla:"XL", obs:"", qty:3 },
-      { id:"y07", prod:"Pantalón algodón hombre", talla:"M", obs:"No negro, no gris", qty:2 },
-      { id:"y08", prod:"Pantalón algodón hombre", talla:"L", obs:"No vinotinto", qty:2 },
-      { id:"y09", prod:"Pantalón algodón hombre", talla:"XL", obs:"Surtido", qty:3 },
-      { id:"y10", prod:"Piel durazno dama Stitch", talla:"XL", obs:"", qty:1 },
       { id:"y12", prod:"Gata Marie piel durazno", talla:"8", obs:"Cliente: Edwin", qty:1 },
       { id:"y13", prod:"Pantalón algodón hombre", talla:"L", obs:"Cliente: Edwin", qty:1 },
-      { id:"y14", prod:"Gata Marie", talla:"L", obs:"", qty:1 },
-      { id:"y15", prod:"Gata Marie", talla:"XL", obs:"", qty:1 }
+      { id:"y14", prod:"Gata Marie", talla:"1L", obs:"", qty:1 },
+      { id:"y15", prod:"Gata Marie", talla:"1XL", obs:"", qty:1 }
     ]
   },
   {
@@ -184,14 +183,12 @@ const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="
 function render(){
   let totalAll = 0, doneAll = 0;
   let prendas = 0, papeleria = 0;
-  const doneBy = {};
   DATA.forEach(sec => {
     const el = document.getElementById("sec-" + sec.id);
     const total = sec.items.reduce((a, it) => a + (it.qty || 1), 0);
     const done = sec.items.reduce((a, it) => a + (state.hechos[it.id] ? (it.qty || 1) : 0), 0);
     totalAll += total; doneAll += done;
     if (sec.unit === "prenda") prendas += total; else papeleria += total;
-    doneBy[sec.id] = done;
     let rows = "";
     sec.items.forEach(it => {
       const d = !!state.hechos[it.id];
@@ -199,7 +196,6 @@ function render(){
         <td style="width:42px"><span class="chk">${CHECK}</span></td>
         <td class="prod">${esc(it.prod)}</td>
         <td class="talla">${esc(it.talla)}</td>
-        <td class="cant">${it.qty || 1}</td>
         <td class="${obsClass(it.obs || "")}">${esc(it.obs || "")}</td>
       </tr>`;
     });
@@ -212,12 +208,12 @@ function render(){
       </div>
       <table>
         <thead><tr>
-          <th style="width:42px">OK</th><th>Producto</th><th style="width:90px">Talla</th><th class="c" style="width:58px">Cant.</th><th class="obs-head" style="width:150px">Observaciones</th>
+          <th style="width:42px">OK</th><th>Producto</th><th class="c" style="width:120px">Talla</th><th class="obs-head" style="width:150px">Observaciones</th>
         </tr></thead>
         <tbody>${rows}</tbody>
         <tfoot><tr class="total-row">
           <td colspan="2">TOTAL</td>
-          <td class="right" colspan="3">${total} ${sec.unit}${total === 1 ? "" : "s"} · <span class="done-count">${done} comprada${done === 1 ? "" : "s"}</span></td>
+          <td class="right" colspan="2">${total} ${sec.unit}${total === 1 ? "" : "s"} · <span class="done-count">${done} comprada${done === 1 ? "" : "s"}</span></td>
         </tr></tfoot>
       </table>`;
   });
