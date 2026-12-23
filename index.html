@@ -6,7 +6,7 @@
 <title>Lista de compra · ABACHOS</title>
 <style>
   :root{
-    --navy:#0B2545; --teal:#0E8B7E; --blue:#1D6FB8; --orange:#B54708; --red:#B42318;
+    --navy:#0B2545; --teal:#0E8B7E; --blue:#1D6FB8; --orange:#B54708; --purple:#6B3FA0; --red:#B42318;
     --ink:#111827; --gray:#5A6472; --line:#D5DDE5; --light:#EAF1F5; --mint:#7FD1C7;
   }
   *{box-sizing:border-box}
@@ -26,6 +26,7 @@
   .bar{width:8px; height:24px; border-radius:3px; background:var(--teal); flex:none}
   .bar.blue{background:var(--blue)}
   .bar.orange{background:var(--orange)}
+  .bar.purple{background:var(--purple)}
   .sec-head h2{margin:0; font-size:18px; color:var(--navy); letter-spacing:.3px}
   .badge{background:var(--blue); color:#fff; font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:6px}
   .badge.orange{background:var(--orange)}
@@ -44,6 +45,8 @@
   tbody td.obs{font-size:12.5px; color:var(--gray)}
   tbody td.obs.no{color:var(--red); font-weight:700}
   tbody td.obs.cli{color:var(--blue); font-weight:700}
+  tbody td.obs.sup{color:var(--purple); font-weight:700}
+  .obs-inline{display:none}
   .chk{
     width:19px; height:19px; border:2px solid var(--navy); border-radius:3px; display:inline-flex;
     align-items:center; justify-content:center; vertical-align:middle; background:#fff; transition:all .12s;
@@ -77,6 +80,11 @@
     header, main{padding-left:14px; padding-right:14px}
     h1{font-size:22px}
     .obs-col, td.obs, th.obs-head{display:none}
+    .obs-inline{display:block; font-size:11px; font-weight:700; margin-top:1px; color:var(--gray)}
+    .obs-inline.no{color:var(--red)}
+    .obs-inline.cli{color:var(--blue)}
+    .obs-inline.sup{color:var(--purple)}
+    tr.done .obs-inline{text-decoration:line-through}
     tbody td{padding:7px 6px}
     .sec-head h2{font-size:16px}
   }
@@ -106,6 +114,8 @@
     <section id="sec-termicas"></section>
     <div class="sep"></div>
     <section id="sec-papeleria"></section>
+    <div class="sep"></div>
+    <section id="sec-otros"></section>
 
     <div class="grand">
       <span>TOTAL GENERAL<small id="grandDetail"></small></span>
@@ -155,7 +165,17 @@ const DATA = [
     id: "papeleria", title: "GRAN PAPELERÍA", badge: "Otro proveedor", color: "orange", unit: "ítem",
     items: [
       { id:"p01", prod:"Bolsa grande de regalo", talla:"—", obs:"", qty:1 },
-      { id:"p02", prod:"Cinta papel rojo delgado", talla:"—", obs:"", qty:1 }
+      { id:"p02", prod:"Cinta papel rojo delgado", talla:"—", obs:"", qty:1 },
+      { id:"p03", prod:"Papel trazo ×3 paquetes", talla:"—", obs:"", qty:3 },
+      { id:"p04", prod:"Caja de covergol ×1 paquete", talla:"—", obs:"", qty:1 }
+    ]
+  },
+  {
+    id: "otros", title: "OTROS PROVEEDORES", badge: null, color: "purple", unit: "ítem",
+    items: [
+      { id:"o01", prod:"Manillas de hombre ×2", talla:"—", obs:"Puerto Lindo", qty:2 },
+      { id:"o02", prod:"Máquina grabadora ×1", talla:"—", obs:"Internacional de Peluches", qty:1 },
+      { id:"o03", prod:"Latas de paños ×4", talla:"—", obs:"Bolso de Dulce", qty:4 }
     ]
   }
 ];
@@ -176,25 +196,26 @@ function esc(s){
 function obsClass(obs){
   if (obs.startsWith("No ")) return "obs no";
   if (obs.startsWith("Cliente")) return "obs cli";
+  if (["Puerto Lindo", "Internacional de Peluches", "Bolso de Dulce"].includes(obs)) return "obs sup";
   return "obs";
 }
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,12 10,18 20,6"/></svg>';
 
 function render(){
   let totalAll = 0, doneAll = 0;
-  let prendas = 0, papeleria = 0;
+  let prendas = 0, papeleria = 0, otros = 0;
   DATA.forEach(sec => {
     const el = document.getElementById("sec-" + sec.id);
     const total = sec.items.reduce((a, it) => a + (it.qty || 1), 0);
     const done = sec.items.reduce((a, it) => a + (state.hechos[it.id] ? (it.qty || 1) : 0), 0);
     totalAll += total; doneAll += done;
-    if (sec.unit === "prenda") prendas += total; else papeleria += total;
+    if (sec.unit === "prenda") prendas += total; else if (sec.id === "otros") otros += total; else papeleria += total;
     let rows = "";
     sec.items.forEach(it => {
       const d = !!state.hechos[it.id];
       rows += `<tr data-id="${it.id}" class="${d ? "done" : ""}" role="checkbox" aria-checked="${d}" tabindex="0">
         <td style="width:42px"><span class="chk">${CHECK}</span></td>
-        <td class="prod">${esc(it.prod)}</td>
+        <td class="prod">${esc(it.prod)}${it.obs ? `<span class="obs-inline ${obsClass(it.obs)}">${esc(it.obs)}</span>` : ""}</td>
         <td class="talla">${esc(it.talla)}</td>
         <td class="${obsClass(it.obs || "")}">${esc(it.obs || "")}</td>
       </tr>`;
@@ -220,7 +241,8 @@ function render(){
   document.getElementById("grandTotal").textContent = totalAll + " ítems";
   document.getElementById("grandDetail").textContent =
     "Detalle: " + prendas + " prendas (Yeison " + (DATA[0].items.reduce((a,it)=>a+(it.qty||1),0)) +
-    " + Térmicas " + (DATA[1].items.reduce((a,it)=>a+(it.qty||1),0)) + ") + " + papeleria + " ítems de papelería";
+    " + Térmicas " + (DATA[1].items.reduce((a,it)=>a+(it.qty||1),0)) + ") + " + (papeleria + otros) +
+    " ítems (Gran Papelería " + papeleria + " · Puerto Lindo 2 · Peluches 1 · Bolso de Dulce 4)";
   const pct = totalAll ? Math.round(doneAll / totalAll * 100) : 0;
   document.getElementById("progressBar").style.width = pct + "%";
 }
